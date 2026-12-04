@@ -93,8 +93,7 @@ class _WordDetailsScreenState extends State<WordDetailsScreen> {
         final colorScheme = theme.colorScheme;
 
         final hasArabic =
-            word.arabicMeaning != null &&
-            word.arabicMeaning!.trim().isNotEmpty;
+            word.arabicMeaning != null && word.arabicMeaning!.trim().isNotEmpty;
         final hasDefinition =
             word.englishDefinition != null &&
             word.englishDefinition!.trim().isNotEmpty;
@@ -132,8 +131,16 @@ class _WordDetailsScreenState extends State<WordDetailsScreen> {
             children: [
               // Hero Card: English Word (LTR), IPA, Part of Speech, Audio Playback
               Card(
-                child: Padding(
+                clipBehavior: Clip.antiAlias,
+                color: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Container(
                   padding: const EdgeInsets.all(22),
+                  decoration: const BoxDecoration(
+                    gradient: AppTheme.brandGradient,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -152,6 +159,7 @@ class _WordDetailsScreenState extends State<WordDetailsScreen> {
                                         ?.copyWith(
                                           fontWeight: FontWeight.w800,
                                           letterSpacing: -0.3,
+                                          color: Colors.white,
                                         ),
                                   ),
                                   const SizedBox(height: 8),
@@ -169,9 +177,9 @@ class _WordDetailsScreenState extends State<WordDetailsScreen> {
                                             vertical: 4,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: colorScheme
-                                                .surfaceContainerHighest
-                                                .withValues(alpha: 0.6),
+                                            color: Colors.white.withValues(
+                                              alpha: 0.2,
+                                            ),
                                             borderRadius: BorderRadius.circular(
                                               8,
                                             ),
@@ -182,6 +190,7 @@ class _WordDetailsScreenState extends State<WordDetailsScreen> {
                                                 ?.copyWith(
                                                   fontFamily: 'monospace',
                                                   fontWeight: FontWeight.w600,
+                                                  color: Colors.white,
                                                 ),
                                           ),
                                         ),
@@ -193,16 +202,17 @@ class _WordDetailsScreenState extends State<WordDetailsScreen> {
                                             vertical: 4,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: colorScheme.primary
-                                                .withValues(alpha: 0.12),
+                                            color: Colors.white.withValues(
+                                              alpha: 0.22,
+                                            ),
                                             borderRadius: BorderRadius.circular(
                                               8,
                                             ),
                                           ),
                                           child: Text(
                                             word.partOfSpeech!,
-                                            style: TextStyle(
-                                              color: colorScheme.primary,
+                                            style: const TextStyle(
+                                              color: Colors.white,
                                               fontWeight: FontWeight.w700,
                                               fontSize: 13,
                                             ),
@@ -214,20 +224,24 @@ class _WordDetailsScreenState extends State<WordDetailsScreen> {
                               ),
                             ),
                             const SizedBox(width: 12),
-                            FilledButton.tonalIcon(
-                              key: const Key('play_pronunciation_button'),
-                              onPressed: () =>
-                                  widget.controller.playPronunciation(word),
-                              icon: const Icon(Icons.volume_up_rounded),
-                              label: Text(strings.listenPronunciation),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: colorScheme.primary.withValues(
-                                  alpha: 0.14,
-                                ),
-                                foregroundColor: colorScheme.primary,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 12,
+                            Material(
+                              color: Colors.white,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () =>
+                                    widget.controller.playPronunciation(word),
+                                child: Tooltip(
+                                  message: strings.listenPronunciation,
+                                  child: SizedBox(
+                                    key: const Key('play_pronunciation_button'),
+                                    width: 46,
+                                    height: 46,
+                                    child: const Icon(
+                                      Icons.volume_up_rounded,
+                                      color: AppTheme.primaryColor,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -242,13 +256,13 @@ class _WordDetailsScreenState extends State<WordDetailsScreen> {
                             Icon(
                               Icons.offline_pin_rounded,
                               size: 15,
-                              color: colorScheme.primary,
+                              color: Colors.white.withValues(alpha: 0.9),
                             ),
                             const SizedBox(width: 6),
                             Text(
                               strings.cachedOfflineAudio,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: colorScheme.primary,
+                                color: Colors.white.withValues(alpha: 0.9),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -459,19 +473,41 @@ class _WordDetailsScreenState extends State<WordDetailsScreen> {
                     spacing: 12,
                     runSpacing: 6,
                     children: [
-                      Text(
-                        strings.reviewedTimes(word.reviewCount),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.repeat_rounded,
+                            size: 14,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            strings.reviewedTimes(word.reviewCount),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        strings.forgottenTimes(word.forgottenCount),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.help_outline_rounded,
+                            size: 14,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            strings.forgottenTimes(word.forgottenCount),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

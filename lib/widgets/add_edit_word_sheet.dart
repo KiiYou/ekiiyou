@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/database_helper.dart';
 import '../models/vocabulary_word.dart';
 import '../state/vocabulary_controller.dart';
+import '../theme/app_theme.dart';
 
 class AddEditWordResult {
   final VocabularyWord word;
@@ -18,16 +20,21 @@ class AddEditWordSheet extends StatefulWidget {
   final VocabularyController controller;
   final VocabularyWord? existingWord;
 
+  /// Prefills the word field (e.g. text selected in another app).
+  final String? initialText;
+
   const AddEditWordSheet({
     super.key,
     required this.controller,
     this.existingWord,
+    this.initialText,
   });
 
   static Future<AddEditWordResult?> show(
     BuildContext context, {
     required VocabularyController controller,
     VocabularyWord? existingWord,
+    String? initialText,
   }) {
     return showModalBottomSheet<AddEditWordResult>(
       context: context,
@@ -40,6 +47,7 @@ class AddEditWordSheet extends StatefulWidget {
       builder: (ctx) => AddEditWordSheet(
         controller: controller,
         existingWord: existingWord,
+        initialText: initialText,
       ),
     );
   }
@@ -68,7 +76,9 @@ class _AddEditWordSheetState extends State<AddEditWordSheet> {
   void initState() {
     super.initState();
     final w = widget.existingWord;
-    _wordCtrl = TextEditingController(text: w?.word ?? '');
+    _wordCtrl = TextEditingController(
+      text: w?.word ?? widget.initialText ?? '',
+    );
     _arabicCtrl = TextEditingController(text: w?.arabicMeaning ?? '');
     _definitionCtrl = TextEditingController(text: w?.englishDefinition ?? '');
     _posCtrl = TextEditingController(text: w?.partOfSpeech ?? '');
@@ -90,6 +100,18 @@ class _AddEditWordSheetState extends State<AddEditWordSheet> {
     _exampleCtrl.dispose();
     _exampleTransCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _pasteFromClipboard() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final candidate = VocabularyWord.extractCandidateWord(data?.text);
+    if (candidate.isEmpty || !mounted) return;
+    setState(() {
+      _wordCtrl.text = candidate;
+      _wordCtrl.selection = TextSelection.collapsed(offset: candidate.length);
+      _errorMessage = null;
+      _duplicateWord = null;
+    });
   }
 
   Future<void> _submit() async {
@@ -202,12 +224,28 @@ class _AddEditWordSheetState extends State<AddEditWordSheet> {
             ),
             const SizedBox(height: 16),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  _isEditing ? strings.editWordTitle : strings.addWordTitle,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    gradient: AppTheme.brandGradient,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(
+                    _isEditing ? Icons.edit_note_rounded : Icons.add_rounded,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    _isEditing ? strings.editWordTitle : strings.addWordTitle,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                    ),
                   ),
                 ),
                 IconButton(
@@ -246,6 +284,14 @@ class _AddEditWordSheetState extends State<AddEditWordSheet> {
                 decoration: InputDecoration(
                   hintText: strings.englishWordHint,
                   prefixIcon: const Icon(Icons.translate_rounded),
+                  suffixIcon: _isEditing
+                      ? null
+                      : IconButton(
+                          key: const Key('paste_word_button'),
+                          tooltip: 'Paste',
+                          icon: const Icon(Icons.content_paste_rounded),
+                          onPressed: _isSubmitting ? null : _pasteFromClipboard,
+                        ),
                 ),
               ),
             ),
@@ -361,7 +407,8 @@ class _AddEditWordSheetState extends State<AddEditWordSheet> {
                   enabled: !_isSubmitting,
                   maxLines: 2,
                   decoration: const InputDecoration(
-                    hintText: 'The occurrence of events by chance in a happy way',
+                    hintText:
+                        'The occurrence of events by chance in a happy way',
                   ),
                 ),
               ),
@@ -503,11 +550,21 @@ class _AddEditWordSheetState extends State<AddEditWordSheet> {
               FilledButton.icon(
                 key: const Key('submit_word_button'),
                 onPressed: _submit,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
                 icon: Icon(
                   _isEditing ? Icons.check_rounded : Icons.add_rounded,
                 ),
                 label: Text(
                   _isEditing ? strings.saveChanges : strings.addButton,
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ],

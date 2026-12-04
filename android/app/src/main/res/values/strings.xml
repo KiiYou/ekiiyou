@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">EKiiYou</string>
+    <string name="process_text_label">Save to EKiiYou</string>
     <string name="widget_review_word_title">بطاقة مراجعة الكلمات (EKiiYou)</string>
     <string name="widget_review_word_desc">عرض كلمة إنجليزية ومعناها بالعربية مع زر تأكيد القراءة والتبديل</string>
     <string name="widget_quick_add_title">إضافة سريعة وتقدم اليوم (EKiiYou)</string>

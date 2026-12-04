@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/vocabulary_word.dart';
 import '../state/vocabulary_controller.dart';
+import '../theme/app_theme.dart';
 import '../widgets/add_edit_word_sheet.dart';
 import '../widgets/word_list_tile.dart';
 import 'daily_review_screen.dart';
@@ -20,10 +21,7 @@ class HomeScreen extends StatelessWidget {
   });
 
   Future<void> _openAddWord(BuildContext context) async {
-    final result = await AddEditWordSheet.show(
-      context,
-      controller: controller,
-    );
+    final result = await AddEditWordSheet.show(context, controller: controller);
     if (result == null || !context.mounted) return;
 
     if (result.wasDuplicateOpened && result.word.id != null) {
@@ -49,7 +47,6 @@ class HomeScreen extends StatelessWidget {
             isOffline: controller.isOffline,
           ),
         ),
-        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -100,402 +97,612 @@ class HomeScreen extends StatelessWidget {
       reviewButtonText = strings.reviewMoreWords;
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-      children: [
-        // 1. Greeting Header
-        Text(
-          strings.greeting(DateTime.now().hour),
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          strings.homeSubtitle,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 20),
-
-        // 2. Today's Review Progress & Prominent "Start Review" Button
-        Container(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [
-                Color(0xFF1D4ED8),
-                Color(0xFF5B21B6),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+    return RefreshIndicator(
+      onRefresh: controller.refreshWords,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        children: [
+          // 1. Greeting header
+          Text(
+            strings.greeting(DateTime.now().hour),
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
             ),
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF1D4ED8).withValues(alpha: 0.24),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            strings.homeSubtitle,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 18),
+
+          // 2. Today's review hero card
+          _TodayReviewCard(
+            title: strings.todayReviewTitle,
+            progressText: strings.reviewProgressText(
+              reviewedToday,
+              dailyTarget,
+            ),
+            dueLabel: dueWords > 0 ? strings.dueWordsBadge(dueWords) : null,
+            progress: progressRatio,
+            buttonLabel: totalWords == 0
+                ? strings.addNewWord
+                : reviewButtonText,
+            buttonIcon: totalWords == 0
+                ? Icons.add_rounded
+                : Icons.play_arrow_rounded,
+            onPressed: totalWords == 0
+                ? () => _openAddWord(context)
+                : () => _openDailyReview(context),
+            buttonKey: const Key('home_start_review_button'),
+          ),
+
+          const SizedBox(height: 12),
+
+          // 3. Quick stats
+          Row(
+            children: [
+              Expanded(
+                child: _MiniStatCard(
+                  icon: Icons.collections_bookmark_rounded,
+                  label: strings.savedWordsShort,
+                  value: '$totalWords',
+                  onTap: onNavigateToMyWords,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _MiniStatCard(
+                  icon: Icons.pending_actions_rounded,
+                  label: strings.dueWordsShort,
+                  value: '$dueWords',
+                  tint: dueWords > 0
+                      ? AppTheme.accentAmber
+                      : colorScheme.onSurfaceVariant,
+                  onTap: totalWords == 0
+                      ? () => _openAddWord(context)
+                      : () => _openDailyReview(context),
+                ),
               ),
             ],
           ),
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+
+          if (controller.pendingWordsCount > 0) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppTheme.accentAmber.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
                 children: [
                   const Icon(
-                    Icons.style_rounded,
-                    color: Colors.white,
-                    size: 22,
+                    Icons.cloud_sync_rounded,
+                    size: 16,
+                    color: Color(0xFFB45309),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      strings.todayReviewTitle,
+                      '${controller.pendingWordsCount} ${strings.pendingSyncWords}',
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
+                        color: Color(0xFFB45309),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (dueWords > 0) ...[
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          strings.dueWordsBadge(dueWords),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                ],
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 12),
+
+          // 4. Prominent add-word action
+          _GradientActionButton(
+            key: const Key('home_add_word_button'),
+            label: strings.addNewWord,
+            icon: Icons.add_rounded,
+            onPressed: () => _openAddWord(context),
+          ),
+
+          const SizedBox(height: 26),
+
+          // 5. Recently added words
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  strings.recentlyAddedWords,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+              ),
+              if (totalWords > 0)
+                TextButton(
+                  onPressed: onNavigateToMyWords,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(strings.viewAll),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+
+          if (recentWords.isEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(26),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: colorScheme.primary.withValues(alpha: 0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.menu_book_rounded,
+                        size: 28,
+                        color: colorScheme.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      strings.noWordsYetTitle,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      strings.noWordsYetSubtitle,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        height: 1.5,
                       ),
                     ),
                   ],
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                strings.reviewProgressText(reviewedToday, dailyTarget),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(
-                  value: progressRatio,
-                  minHeight: 8,
-                  backgroundColor: Colors.white.withValues(alpha: 0.24),
-                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+            )
+          else
+            ...recentWords.map(
+              (word) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: WordListTile(
+                  word: word,
+                  strings: strings,
+                  isEnriching: controller.isEnriching(word.id),
+                  onTap: () => _openWordDetails(context, word),
+                  onPlayAudio: () => controller.playPronunciation(word),
                 ),
               ),
-              const SizedBox(height: 18),
-              FilledButton.icon(
-                key: const Key('home_start_review_button'),
-                onPressed: totalWords == 0
-                    ? () => _openAddWord(context)
-                    : () => _openDailyReview(context),
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFF1D4ED8),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                icon: Icon(
-                  totalWords == 0
-                      ? Icons.add_rounded
-                      : Icons.play_arrow_rounded,
-                ),
-                label: Text(
-                  totalWords == 0 ? strings.addNewWord : reviewButtonText,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 14),
-
-        // 3. Prominent "Add New Word" Button
-        SizedBox(
-          height: 54,
-          child: OutlinedButton.icon(
-            key: const Key('home_add_word_button'),
-            onPressed: () => _openAddWord(context),
-            style: OutlinedButton.styleFrom(
-              side: BorderSide(color: colorScheme.primary, width: 1.5),
             ),
-            icon: const Icon(Icons.add_circle_outline_rounded),
-            label: Text(
-              strings.addNewWord,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-          ),
-        ),
 
-        const SizedBox(height: 20),
+          const SizedBox(height: 14),
 
-        // 4. Total Saved Words Summary Card
-        Card(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: onNavigateToMyWords,
+          // 6. Floating bubble & home widgets shortcut
+          Card(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              child: Row(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: colorScheme.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.collections_bookmark_rounded,
-                      color: colorScheme.primary,
-                    ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: AppTheme.brandPurple.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.bubble_chart_rounded,
+                          color: AppTheme.brandPurple,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              strings.smartFloatingAndWidgetsSection,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              strings.floatingBubbleSubtitle,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                height: 1.4,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          strings.totalSavedWords,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          onPressed: () async {
+                            final ok = await controller.showFloatingPopupNow();
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  ok
+                                      ? strings.floatingPopupShownToast
+                                      : strings.overlayPermissionNeededMessage,
+                                ),
+                              ),
+                            );
+                          },
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                          icon: const Icon(Icons.chat_bubble_rounded, size: 17),
+                          label: Text(
+                            strings.testFloatingPopupNow,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '$totalWords',
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
+                      ),
+                      if (onNavigateToSettings != null) ...[
+                        const SizedBox(width: 8),
+                        OutlinedButton.icon(
+                          onPressed: onNavigateToSettings,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                          icon: const Icon(Icons.widgets_rounded, size: 17),
+                          label: Text(
+                            strings.pinWidgetButton,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Hero card that shows today's review progress in a circular ring.
+class _TodayReviewCard extends StatelessWidget {
+  final String title;
+  final String progressText;
+  final String? dueLabel;
+  final double progress;
+  final String buttonLabel;
+  final IconData buttonIcon;
+  final VoidCallback onPressed;
+  final Key? buttonKey;
+
+  const _TodayReviewCard({
+    required this.title,
+    required this.progressText,
+    required this.dueLabel,
+    required this.progress,
+    required this.buttonLabel,
+    required this.buttonIcon,
+    required this.onPressed,
+    this.buttonKey,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final percent = (progress * 100).round();
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppTheme.brandGradient,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: AppTheme.brandGlow(),
+      ),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              _ProgressRing(value: progress, label: '$percent%'),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.style_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  if (controller.pendingWordsCount > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
+                    const SizedBox(height: 6),
+                    Text(
+                      progressText,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.92),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        height: 1.35,
                       ),
-                      decoration: BoxDecoration(
-                        color: Colors.amber.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        '${controller.pendingWordsCount} ${strings.pendingSyncWords}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFFB45309),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (dueLabel != null) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 3,
                         ),
-                      ),
-                    ),
-                  const SizedBox(width: 6),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 24),
-
-        // 5. Recently Added Words Section
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              strings.recentlyAddedWords,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            if (totalWords > 0)
-              TextButton(
-                onPressed: onNavigateToMyWords,
-                child: Text(strings.viewAll),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-
-        if (recentWords.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Column(
-                children: [
-                  Icon(
-                    Icons.menu_book_rounded,
-                    size: 48,
-                    color: colorScheme.primary.withValues(alpha: 0.45),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    strings.noWordsYetTitle,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    strings.noWordsYetSubtitle,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      height: 1.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          )
-        else
-          ...recentWords.map(
-            (word) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: WordListTile(
-                word: word,
-                strings: strings,
-                isEnriching: controller.isEnriching(word.id),
-                onTap: () => _openWordDetails(context, word),
-                onPlayAudio: () => controller.playPronunciation(word),
-              ),
-            ),
-          ),
-
-        const SizedBox(height: 14),
-
-        // 6. Smart Floating Bubble & Home Widgets Quick Card
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF5B21B6).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.bubble_chart_rounded,
-                        color: Color(0xFF5B21B6),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            strings.smartFloatingAndWidgetsSection,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          dueLabel!,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            strings.floatingBubbleSubtitle,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.tonalIcon(
-                        onPressed: () async {
-                          final ok = await controller.showFloatingPopupNow();
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                ok
-                                    ? strings.floatingPopupShownToast
-                                    : strings.overlayPermissionNeededMessage,
-                              ),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.chat_bubble_rounded, size: 17),
-                        label: Text(
-                          strings.testFloatingPopupNow,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (onNavigateToSettings != null) ...[
-                      const SizedBox(width: 8),
-                      OutlinedButton.icon(
-                        onPressed: onNavigateToSettings,
-                        icon: const Icon(Icons.widgets_rounded, size: 17),
-                        label: Text(
-                          strings.pinWidgetButton,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                          ),
                         ),
                       ),
                     ],
                   ],
                 ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            key: buttonKey,
+            onPressed: onPressed,
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: AppTheme.primaryColor,
+              minimumSize: const Size.fromHeight(50),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: Icon(buttonIcon, size: 20),
+            label: Text(
+              buttonLabel,
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 15.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProgressRing extends StatelessWidget {
+  final double value;
+  final String label;
+
+  const _ProgressRing({required this.value, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 68,
+      height: 68,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox(
+            width: 68,
+            height: 68,
+            child: CircularProgressIndicator(
+              value: value,
+              strokeWidth: 6,
+              strokeCap: StrokeCap.round,
+              backgroundColor: Colors.white.withValues(alpha: 0.22),
+              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+            ),
+          ),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniStatCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color? tint;
+  final VoidCallback onTap;
+
+  const _MiniStatCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+    this.tint,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final accent = tint ?? colorScheme.primary;
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 19, color: accent),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      value,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        height: 1.1,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      label,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Full-width brand-gradient action button (the primary "add word" entry point).
+class _GradientActionButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  const _GradientActionButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 54,
+      decoration: BoxDecoration(
+        gradient: AppTheme.brandGradient,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: AppTheme.brandGlow(opacity: 0.2),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onPressed,
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: Colors.white, size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.1,
+                  ),
+                ),
               ],
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }

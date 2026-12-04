@@ -44,6 +44,8 @@ class AppStrings {
       isAr ? 'مراجعة كلمات إضافية' : 'Review More Words';
   String get addNewWord => isAr ? 'إضافة كلمة جديدة' : 'Add New Word';
   String get totalSavedWords => isAr ? 'إجمالي الكلمات المحفوظة' : 'Total Saved Words';
+  String get savedWordsShort => isAr ? 'كلمات محفوظة' : 'Saved words';
+  String get dueWordsShort => isAr ? 'مستحقة اليوم' : 'Due today';
   String get pendingSyncWords => isAr ? 'بانتظار الاتصال' : 'Pending Sync';
   String get recentlyAddedWords =>
       isAr ? 'المضافة مؤخراً' : 'Recently Added';
@@ -68,7 +70,7 @@ class AppStrings {
   String get editWordTitle => isAr ? 'تعديل الكلمة' : 'Edit Word';
   String get englishWordLabel => isAr ? 'الكلمة الإنجليزية' : 'English Word';
   String get englishWordHint =>
-      isAr ? 'اكتب الكلمة بالإنجليزية (مثل: serendipity)' : 'Type an English word (e.g., serendipity)';
+      isAr ? 'مثال: serendipity' : 'e.g. serendipity';
   String get addButton => isAr ? 'إضافة' : 'Add';
   String get saveChanges => isAr ? 'حفظ التعديلات' : 'Save Changes';
   String get fetchingWordInfo => isAr
@@ -94,8 +96,9 @@ class AppStrings {
       isAr ? 'جملة مثال بالإنجليزية' : 'Example Sentence';
   String get exampleTranslationLabel =>
       isAr ? 'ترجمة المثال بالعربية' : 'Example Arabic Translation';
-  String get manualEntryExpand =>
-      isAr ? 'إدخال أو تعديل التفاصيل يدوياً (اختياري)' : 'Enter or edit details manually (optional)';
+  String get manualEntryExpand => isAr
+      ? 'إدخال التفاصيل يدوياً (اختياري)'
+      : 'Enter details manually (optional)';
 
   // My Words Screen
   String get searchHint => isAr
@@ -107,6 +110,13 @@ class AppStrings {
   String get noSearchResults => isAr
       ? 'لا توجد كلمات مطابقة لبحثك'
       : 'No words match your search';
+  String wordsCountLabel(int count) {
+    if (!isAr) return count == 1 ? '1 word' : '$count words';
+    if (count == 1) return 'كلمة واحدة';
+    if (count == 2) return 'كلمتان';
+    if (count <= 10) return '$count كلمات';
+    return '$count كلمة';
+  }
 
   // Status labels
   String get statusEnriching =>
@@ -149,6 +159,8 @@ class AppStrings {
   String get thinkAboutMeaning => isAr
       ? 'فكّر في معنى هذه الكلمة قبل إظهار الإجابة'
       : 'Think about the meaning of this word before revealing the answer';
+  String get tapToReveal =>
+      isAr ? 'اضغط على البطاقة لإظهار الإجابة' : 'Tap the card to reveal';
   String get showAnswer => isAr ? 'إظهار الإجابة' : 'Show Answer';
   String get forgotButton => isAr ? 'نسيتها' : 'Forgot';
   String get forgotSublabel =>
