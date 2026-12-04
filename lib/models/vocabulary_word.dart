@@ -72,6 +72,22 @@ class VocabularyWord {
     return input.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
   }
 
+  /// Turns text selected/shared/pasted from elsewhere into something that can
+  /// go in the word field: trims quotes and punctuation around it and drops
+  /// anything that is clearly a sentence (more than 4 words or 60 chars).
+  /// Returns an empty string when nothing usable is left.
+  static String extractCandidateWord(String? input) {
+    if (input == null) return '';
+    var t = input.replaceAll(RegExp(r'\s+'), ' ').trim();
+    t = t.replaceAll(
+      RegExp(r'^[^A-Za-z0-9\u0600-\u06FF]+|[^A-Za-z0-9\u0600-\u06FF]+$'),
+      '',
+    );
+    if (t.isEmpty || t.length > 60) return '';
+    if (t.split(' ').length > 4) return '';
+    return t;
+  }
+
   /// Normalizes Arabic text for search (strips diacritics/tatweel and unifies
   /// alef variants, taa marbuta, and alef maqsura).
   static String normalizeArabic(String input) {

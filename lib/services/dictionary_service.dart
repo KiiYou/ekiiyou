@@ -309,9 +309,13 @@ class StandardDictionaryService implements DictionaryService {
     if (fallbackResponse.statusCode == 200) {
       final decoded = jsonDecode(utf8.decode(fallbackResponse.bodyBytes));
       if (decoded is Map && decoded['responseData'] is Map) {
-        final translated =
-            decoded['responseData']['translatedText'] as String?;
-        if (translated != null && translated.trim().isNotEmpty) {
+        final translated = decoded['responseData']['translatedText'] as String?;
+        // MyMemory answers quota problems with a normal-looking 200 whose
+        // text is a warning; never store that as a word meaning.
+        if (translated != null &&
+            translated.trim().isNotEmpty &&
+            !translated.toUpperCase().contains('MYMEMORY WARNING') &&
+            !translated.toUpperCase().contains('QUERY LENGTH LIMIT')) {
           return translated.trim();
         }
       }

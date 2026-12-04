@@ -17,7 +17,10 @@ class NativeLaunchAction {
   final String action; // 'quick_add' | 'start_review' | 'open_word'
   final int? wordId;
 
-  const NativeLaunchAction({required this.action, this.wordId});
+  /// Text selected in another app (or shared to EKiiYou) for 'quick_add'.
+  final String? text;
+
+  const NativeLaunchAction({required this.action, this.wordId, this.text});
 }
 
 class NativeFeaturesService {
@@ -49,9 +52,10 @@ class NativeFeaturesService {
           final wordId = rawWordId is int
               ? rawWordId
               : int.tryParse(rawWordId?.toString() ?? '');
+          final text = args['text']?.toString();
           if (action != null && action.isNotEmpty) {
             onLaunchAction?.call(
-              NativeLaunchAction(action: action, wordId: wordId),
+              NativeLaunchAction(action: action, wordId: wordId, text: text),
             );
           }
         }
@@ -176,7 +180,11 @@ class NativeFeaturesService {
       final wordId = rawWordId is int
           ? rawWordId
           : int.tryParse(rawWordId?.toString() ?? '');
-      return NativeLaunchAction(action: action, wordId: wordId);
+      return NativeLaunchAction(
+        action: action,
+        wordId: wordId,
+        text: raw['text']?.toString(),
+      );
     } catch (_) {
       return null;
     }

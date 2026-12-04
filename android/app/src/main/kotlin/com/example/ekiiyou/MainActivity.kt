@@ -136,6 +136,16 @@ class MainActivity : FlutterActivity() {
         val action = intent?.action ?: return null
         return when (action) {
             NativeBridgeStore.ACTION_QUICK_ADD -> mapOf("action" to "quick_add")
+            Intent.ACTION_PROCESS_TEXT -> {
+                val text = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)
+                    ?.toString()?.trim().orEmpty()
+                mapOf("action" to "quick_add", "text" to text.take(300))
+            }
+            Intent.ACTION_SEND -> {
+                if (intent.type?.startsWith("text/") != true) return null
+                val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+                mapOf("action" to "quick_add", "text" to text.take(300))
+            }
             NativeBridgeStore.ACTION_START_REVIEW -> mapOf("action" to "start_review")
             NativeBridgeStore.ACTION_OPEN_WORD -> {
                 val wordId = intent.getIntExtra("word_id", -1).takeIf { it > 0 }

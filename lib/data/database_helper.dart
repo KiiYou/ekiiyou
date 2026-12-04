@@ -151,10 +151,7 @@ class DatabaseHelper {
     }
 
     final cleanedWord = word.word.trim().replaceAll(RegExp(r'\s+'), ' ');
-    final toSave = word.copyWith(
-      word: cleanedWord,
-      normalizedWord: normalized,
-    );
+    final toSave = word.copyWith(word: cleanedWord, normalizedWord: normalized);
 
     final id = await db.insert(
       'vocabulary_words',
@@ -202,11 +199,7 @@ class DatabaseHelper {
         }
       } catch (_) {}
     }
-    await db.delete(
-      'vocabulary_words',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    await db.delete('vocabulary_words', where: 'id = ?', whereArgs: [id]);
   }
 
   Future<List<VocabularyWord>> getAllWords({
@@ -245,9 +238,8 @@ class DatabaseHelper {
       final meaning = w.arabicMeaning;
       if (meaning != null && meaning.isNotEmpty) {
         if (meaning.contains(trimmedQuery) ||
-            VocabularyWord.normalizeArabic(
-              meaning,
-            ).contains(normalizedArabicQuery)) {
+            VocabularyWord.normalizeArabic(meaning)
+                .contains(normalizedArabicQuery)) {
           return true;
         }
       }
@@ -303,19 +295,38 @@ class DatabaseHelper {
       throw const FormatException('Invalid backup JSON structure');
     }
 
+    // One transaction: much faster for big backups, and a failure half way
+    // can't leave a partial import behind.
+    final db = await database;
     int importedCount = 0;
-    for (final item in list) {
-      if (item is! Map) continue;
-      final map = Map<String, dynamic>.from(item);
-      map.remove('id');
-      final word = VocabularyWord.fromMap(map);
-      if (VocabularyWord.normalize(word.word).isEmpty) continue;
-      final existing = await getWordByNormalized(word.word);
-      if (existing == null) {
-        await insertWord(word);
-        importedCount++;
+    await db.transaction((txn) async {
+      for (final item in list) {
+        if (item is! Map) continue;
+        final map = Map<String, dynamic>.from(item);
+        map.remove('id');
+        final VocabularyWord word;
+        try {
+          word = VocabularyWord.fromMap(map);
+        } catch (_) {
+          continue; // skip malformed entries instead of failing the backup
+        }
+        final normalized = VocabularyWord.normalize(word.word);
+        if (normalized.isEmpty) continue;
+        final cleaned = word.word.trim().replaceAll(RegExp(r'\s+'), ' ');
+        final toSave = word.copyWith(
+          word: cleaned,
+          normalizedWord: normalized,
+          // Audio files from another device don't exist here.
+          clearAudioLocalPath: true,
+        );
+        final id = await txn.insert(
+          'vocabulary_words',
+          toSave.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+        if (id > 0) importedCount++;
       }
-    }
+    });
     return importedCount;
   }
 

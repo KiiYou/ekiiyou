@@ -479,11 +479,19 @@ class VocabularyController extends ChangeNotifier {
     notifyListeners();
 
     late final Future<void> task;
-    task = _enrichWord(id).whenComplete(() {
-      _enrichingIds.remove(id);
-      _enrichmentTasks.remove(task);
-      notifyListeners();
-    });
+    task = _enrichWord(id)
+        .then<void>(
+          (_) {},
+          onError: (Object _, StackTrace _) {
+            // A failed lookup must never surface as an unhandled error; the
+            // word stays `pending` and is retried by syncPendingWords().
+          },
+        )
+        .whenComplete(() {
+          _enrichingIds.remove(id);
+          _enrichmentTasks.remove(task);
+          notifyListeners();
+        });
     _enrichmentTasks.add(task);
   }
 

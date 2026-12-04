@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/vocabulary_word.dart';
 import '../services/native_features_service.dart';
 import '../state/vocabulary_controller.dart';
 import '../widgets/add_edit_word_sheet.dart';
@@ -65,6 +66,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         final result = await AddEditWordSheet.show(
           context,
           controller: widget.controller,
+          initialText: VocabularyWord.extractCandidateWord(action.text),
         );
         if (result != null && mounted) {
           if (result.wasDuplicateOpened && result.word.id != null) {
