@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/vocabulary_word.dart';
 import '../state/vocabulary_controller.dart';
@@ -48,8 +49,15 @@ class _DailyReviewScreenState extends State<DailyReviewScreen> {
     return word;
   }
 
+  void _revealAnswer() {
+    if (_answerRevealed) return;
+    HapticFeedback.selectionClick();
+    setState(() => _answerRevealed = true);
+  }
+
   Future<void> _recordChoice(bool remembered) async {
     if (_isSaving || _currentIndex >= _sessionQueue.length) return;
+    HapticFeedback.lightImpact();
     setState(() => _isSaving = true);
 
     final currentWord = _resolveLatest(_sessionQueue[_currentIndex]);
@@ -280,7 +288,9 @@ class _DailyReviewScreenState extends State<DailyReviewScreen> {
                   child: LinearProgressIndicator(
                     value: sessionProgress,
                     minHeight: 6,
-                    backgroundColor: colorScheme.primary.withValues(alpha: 0.14),
+                    backgroundColor: colorScheme.primary.withValues(
+                      alpha: 0.14,
+                    ),
                   ),
                 ),
               ],
@@ -294,185 +304,230 @@ class _DailyReviewScreenState extends State<DailyReviewScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Main Flashcard
+              // Main Flashcard (tap anywhere on the card to reveal the answer)
               Expanded(
-                child: Card(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: 16),
-                        // English Word (Always LTR, centered)
-                        Directionality(
-                          textDirection: TextDirection.ltr,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _revealAnswer,
+                  child: Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        padding: const EdgeInsets.all(24),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight - 48,
+                          ),
                           child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text(
-                                word.word,
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.displaySmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.4,
-                                ),
-                              ),
-                              if (word.phonetic != null &&
-                                  word.phonetic!.trim().isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  word.phonetic!,
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                    fontFamily: 'monospace',
-                                  ),
-                                ),
-                              ],
-                              if (word.partOfSpeech != null &&
-                                  word.partOfSpeech!.trim().isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: colorScheme.primary.withValues(
-                                      alpha: 0.12,
+                              const SizedBox(height: 16),
+                              // English Word (Always LTR, centered)
+                              Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      word.word,
+                                      textAlign: TextAlign.center,
+                                      style: theme.textTheme.displaySmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: -0.4,
+                                          ),
                                     ),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    word.partOfSpeech!,
-                                    style: TextStyle(
-                                      color: colorScheme.primary,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-
-                        // Play Pronunciation Button
-                        Center(
-                          child: OutlinedButton.icon(
-                            key: const Key('review_play_audio_button'),
-                            onPressed: () =>
-                                widget.controller.playPronunciation(word),
-                            icon: const Icon(Icons.volume_up_rounded),
-                            label: Text(strings.listenPronunciation),
-                          ),
-                        ),
-
-                        const SizedBox(height: 28),
-
-                        // Prompt or Revealed Answer
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 220),
-                          child: !_answerRevealed
-                              ? Container(
-                                  key: const ValueKey('prompt'),
-                                  padding: const EdgeInsets.all(20),
-                                  decoration: BoxDecoration(
-                                    color: colorScheme.surfaceContainerHighest
-                                        .withValues(alpha: 0.4),
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      Icon(
-                                        Icons.psychology_outlined,
-                                        size: 32,
-                                        color: colorScheme.onSurfaceVariant,
-                                      ),
-                                      const SizedBox(height: 10),
+                                    if (word.phonetic != null &&
+                                        word.phonetic!.trim().isNotEmpty) ...[
+                                      const SizedBox(height: 8),
                                       Text(
-                                        strings.thinkAboutMeaning,
+                                        word.phonetic!,
                                         textAlign: TextAlign.center,
-                                        style: theme.textTheme.bodyMedium
+                                        style: theme.textTheme.titleMedium
                                             ?.copyWith(
                                               color:
                                                   colorScheme.onSurfaceVariant,
+                                              fontFamily: 'monospace',
                                             ),
                                       ),
                                     ],
-                                  ),
-                                )
-                              : Container(
-                                  key: const ValueKey('answer'),
-                                  padding: const EdgeInsets.all(20),
-                                  decoration: BoxDecoration(
-                                    color: colorScheme.primary.withValues(
-                                      alpha: 0.06,
-                                    ),
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(
-                                      color: colorScheme.primary.withValues(
-                                        alpha: 0.2,
+                                    if (word.partOfSpeech != null &&
+                                        word.partOfSpeech!
+                                            .trim()
+                                            .isNotEmpty) ...[
+                                      const SizedBox(height: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: colorScheme.primary.withValues(
+                                            alpha: 0.12,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          word.partOfSpeech!,
+                                          style: TextStyle(
+                                            color: colorScheme.primary,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 12,
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      if (hasArabic) ...[
-                                        RtlText(
-                                          word.arabicMeaning!,
-                                          textAlign: TextAlign.center,
-                                          style: theme.textTheme.headlineSmall
-                                              ?.copyWith(
-                                                fontWeight: FontWeight.w800,
-                                                color: colorScheme.primary,
-                                              ),
-                                        ),
-                                        if (hasDefinition)
-                                          const Divider(height: 24),
-                                      ],
-                                      if (hasDefinition)
-                                        LtrText(
-                                          word.englishDefinition!,
-                                          textAlign: TextAlign.center,
-                                          style: theme.textTheme.bodyLarge
-                                              ?.copyWith(
-                                                height: 1.45,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                        ),
-                                      if (!hasArabic && !hasDefinition)
-                                        Text(
-                                          strings.notAvailableYet,
-                                          textAlign: TextAlign.center,
-                                          style: theme.textTheme.bodyMedium
-                                              ?.copyWith(
-                                                color: colorScheme
-                                                    .onSurfaceVariant,
-                                                fontStyle: FontStyle.italic,
-                                              ),
-                                        ),
-                                      if (hasExample) ...[
-                                        const SizedBox(height: 14),
-                                        LtrText(
-                                          '"${word.exampleSentence!}"',
-                                          textAlign: TextAlign.center,
-                                          style: theme.textTheme.bodyMedium
-                                              ?.copyWith(
-                                                fontStyle: FontStyle.italic,
-                                                color: colorScheme
-                                                    .onSurfaceVariant,
-                                              ),
-                                        ),
-                                      ],
                                     ],
-                                  ),
+                                  ],
                                 ),
+                              ),
+                              const SizedBox(height: 20),
+
+                              // Play Pronunciation Button
+                              Center(
+                                child: OutlinedButton.icon(
+                                  key: const Key('review_play_audio_button'),
+                                  onPressed: () =>
+                                      widget.controller.playPronunciation(word),
+                                  icon: const Icon(Icons.volume_up_rounded),
+                                  label: Text(strings.listenPronunciation),
+                                ),
+                              ),
+
+                              const SizedBox(height: 28),
+
+                              // Prompt or Revealed Answer
+                              AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 220),
+                                child: !_answerRevealed
+                                    ? Container(
+                                        key: const ValueKey('prompt'),
+                                        padding: const EdgeInsets.all(20),
+                                        decoration: BoxDecoration(
+                                          color: colorScheme
+                                              .surfaceContainerHighest
+                                              .withValues(alpha: 0.4),
+                                          borderRadius: BorderRadius.circular(
+                                            16,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          children: [
+                                            Icon(
+                                              Icons.psychology_outlined,
+                                              size: 32,
+                                              color:
+                                                  colorScheme.onSurfaceVariant,
+                                            ),
+                                            const SizedBox(height: 10),
+                                            Text(
+                                              strings.thinkAboutMeaning,
+                                              textAlign: TextAlign.center,
+                                              style: theme.textTheme.bodyMedium
+                                                  ?.copyWith(
+                                                    color: colorScheme
+                                                        .onSurfaceVariant,
+                                                  ),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              strings.tapToReveal,
+                                              textAlign: TextAlign.center,
+                                              style: theme.textTheme.labelSmall
+                                                  ?.copyWith(
+                                                    color: colorScheme.primary,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      )
+                                    : Container(
+                                        key: const ValueKey('answer'),
+                                        padding: const EdgeInsets.all(20),
+                                        decoration: BoxDecoration(
+                                          color: colorScheme.primary.withValues(
+                                            alpha: 0.06,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            16,
+                                          ),
+                                          border: Border.all(
+                                            color: colorScheme.primary
+                                                .withValues(alpha: 0.2),
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            if (hasArabic) ...[
+                                              RtlText(
+                                                word.arabicMeaning!,
+                                                textAlign: TextAlign.center,
+                                                style: theme
+                                                    .textTheme
+                                                    .headlineSmall
+                                                    ?.copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      color:
+                                                          colorScheme.primary,
+                                                    ),
+                                              ),
+                                              if (hasDefinition)
+                                                const Divider(height: 24),
+                                            ],
+                                            if (hasDefinition)
+                                              LtrText(
+                                                word.englishDefinition!,
+                                                textAlign: TextAlign.center,
+                                                style: theme.textTheme.bodyLarge
+                                                    ?.copyWith(
+                                                      height: 1.45,
+                                                      fontWeight:
+                                                          FontWeight.w500,
+                                                    ),
+                                              ),
+                                            if (!hasArabic && !hasDefinition)
+                                              Text(
+                                                strings.notAvailableYet,
+                                                textAlign: TextAlign.center,
+                                                style: theme
+                                                    .textTheme
+                                                    .bodyMedium
+                                                    ?.copyWith(
+                                                      color: colorScheme
+                                                          .onSurfaceVariant,
+                                                      fontStyle:
+                                                          FontStyle.italic,
+                                                    ),
+                                              ),
+                                            if (hasExample) ...[
+                                              const SizedBox(height: 14),
+                                              LtrText(
+                                                '"${word.exampleSentence!}"',
+                                                textAlign: TextAlign.center,
+                                                style: theme
+                                                    .textTheme
+                                                    .bodyMedium
+                                                    ?.copyWith(
+                                                      fontStyle:
+                                                          FontStyle.italic,
+                                                      color: colorScheme
+                                                          .onSurfaceVariant,
+                                                    ),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -486,7 +541,7 @@ class _DailyReviewScreenState extends State<DailyReviewScreen> {
                   height: 54,
                   child: FilledButton.icon(
                     key: const Key('show_answer_button'),
-                    onPressed: () => setState(() => _answerRevealed = true),
+                    onPressed: _revealAnswer,
                     icon: const Icon(Icons.visibility_rounded),
                     label: Text(strings.showAnswer),
                   ),
@@ -496,32 +551,61 @@ class _DailyReviewScreenState extends State<DailyReviewScreen> {
                   children: [
                     Expanded(
                       child: SizedBox(
-                        height: 60,
-                        child: OutlinedButton.icon(
+                        height: 64,
+                        child: OutlinedButton(
                           key: const Key('forgot_button'),
                           onPressed: _isSaving
                               ? null
                               : () => _recordChoice(false),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: colorScheme.error,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
                             side: BorderSide(
-                              color: colorScheme.error.withValues(alpha: 0.5),
+                              color: colorScheme.error.withValues(alpha: 0.45),
                               width: 1.5,
                             ),
                           ),
-                          icon: const Icon(Icons.replay_rounded),
-                          label: Text(
-                            strings.forgotButton,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.replay_rounded, size: 18),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    strings.forgotButton,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 14.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                strings.forgotSublabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: SizedBox(
-                        height: 60,
-                        child: FilledButton.icon(
+                        height: 64,
+                        child: FilledButton(
                           key: const Key('remembered_button'),
                           onPressed: _isSaving
                               ? null
@@ -529,11 +613,40 @@ class _DailyReviewScreenState extends State<DailyReviewScreen> {
                           style: FilledButton.styleFrom(
                             backgroundColor: AppTheme.successGreen,
                             foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
                           ),
-                          icon: const Icon(Icons.check_rounded),
-                          label: Text(
-                            strings.rememberedButton,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.check_rounded, size: 18),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    strings.rememberedButton,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 14.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                strings.rememberedSublabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),

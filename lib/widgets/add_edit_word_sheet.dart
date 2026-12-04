@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../data/database_helper.dart';
 import '../models/vocabulary_word.dart';
 import '../state/vocabulary_controller.dart';
+import '../theme/app_theme.dart';
 
 class AddEditWordResult {
   final VocabularyWord word;
@@ -223,12 +224,28 @@ class _AddEditWordSheetState extends State<AddEditWordSheet> {
             ),
             const SizedBox(height: 16),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  _isEditing ? strings.editWordTitle : strings.addWordTitle,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    gradient: AppTheme.brandGradient,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(
+                    _isEditing ? Icons.edit_note_rounded : Icons.add_rounded,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    _isEditing ? strings.editWordTitle : strings.addWordTitle,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                    ),
                   ),
                 ),
                 IconButton(
@@ -533,11 +550,21 @@ class _AddEditWordSheetState extends State<AddEditWordSheet> {
               FilledButton.icon(
                 key: const Key('submit_word_button'),
                 onPressed: _submit,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
                 icon: Icon(
                   _isEditing ? Icons.check_rounded : Icons.add_rounded,
                 ),
                 label: Text(
                   _isEditing ? strings.saveChanges : strings.addButton,
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ],

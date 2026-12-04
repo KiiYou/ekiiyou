@@ -26,94 +26,91 @@ class WordListTile extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final hasArabic =
         word.arabicMeaning != null && word.arabicMeaning!.trim().isNotEmpty;
+    final hasPhonetic =
+        word.phonetic != null && word.phonetic!.trim().isNotEmpty;
+    final hasPartOfSpeech =
+        word.partOfSpeech != null && word.partOfSpeech!.trim().isNotEmpty;
 
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 14, 12),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               // Pronunciation button
-              IconButton.filledTonal(
-                onPressed: onPlayAudio,
-                tooltip: strings.listenPronunciation,
-                icon: const Icon(Icons.volume_up_rounded, size: 20),
-                style: IconButton.styleFrom(
-                  backgroundColor: colorScheme.primary.withValues(alpha: 0.12),
-                  foregroundColor: colorScheme.primary,
-                  minimumSize: const Size(40, 40),
+              Material(
+                color: colorScheme.primary.withValues(alpha: 0.1),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onPlayAudio,
+                  child: Tooltip(
+                    message: strings.listenPronunciation,
+                    child: SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: Icon(
+                        Icons.volume_up_rounded,
+                        size: 20,
+                        color: colorScheme.primary,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(width: 14),
-              // Word & Details
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Top row: English word (strictly LTR) + Part of Speech
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
+                    // Line 1: English word + phonetic + part of speech
+                    Row(
+                      children: [
+                        Flexible(
+                          flex: 5,
+                          child: LtrText(
                             word.word,
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                               fontSize: 17,
+                              letterSpacing: -0.2,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          if (word.phonetic != null &&
-                              word.phonetic!.trim().isNotEmpty)
-                            Text(
+                        ),
+                        if (hasPhonetic) ...[
+                          const SizedBox(width: 8),
+                          Flexible(
+                            flex: 4,
+                            child: LtrText(
                               word.phonetic!,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colorScheme.onSurfaceVariant,
+                                fontSize: 11.5,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                          if (word.partOfSpeech != null &&
-                              word.partOfSpeech!.trim().isNotEmpty)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: colorScheme.primary.withValues(
-                                  alpha: 0.1,
-                                ),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                word.partOfSpeech!,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: colorScheme.primary,
-                                ),
-                              ),
-                            ),
+                          ),
                         ],
-                      ),
+                        if (hasPartOfSpeech) ...[
+                          const SizedBox(width: 8),
+                          _PartOfSpeechChip(label: word.partOfSpeech!),
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: 6),
-                    // Bottom row: Arabic meaning (strictly RTL) or Status badge
+                    const SizedBox(height: 5),
+                    // Line 2: Arabic meaning (RTL) or English definition
                     if (hasArabic)
                       RtlText(
                         word.arabicMeaning!,
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          fontSize: 15,
+                          fontSize: 14.5,
                           fontWeight: FontWeight.w600,
-                          color: colorScheme.onSurface.withValues(alpha: 0.88),
+                          color: colorScheme.onSurface.withValues(alpha: 0.86),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -124,6 +121,7 @@ class WordListTile extends StatelessWidget {
                         word.englishDefinition!,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
+                          height: 1.3,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -137,13 +135,40 @@ class WordListTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 4),
               Icon(
                 Icons.chevron_right_rounded,
-                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                size: 20,
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PartOfSpeechChip extends StatelessWidget {
+  final String label;
+
+  const _PartOfSpeechChip({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: colorScheme.primary.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+          color: colorScheme.primary,
         ),
       ),
     );
@@ -171,10 +196,7 @@ class _StatusBadge extends StatelessWidget {
           SizedBox(
             width: 12,
             height: 12,
-            child: CircularProgressIndicator(
-              strokeWidth: 1.8,
-              color: primary,
-            ),
+            child: CircularProgressIndicator(strokeWidth: 1.8, color: primary),
           ),
           const SizedBox(width: 6),
           Flexible(
@@ -195,17 +217,13 @@ class _StatusBadge extends StatelessWidget {
 
     final isPending = status == InformationStatus.pending;
     final color = isPending ? AppTheme.accentAmber : Colors.grey;
-    final label = isPending
-        ? strings.statusPending
-        : strings.statusUnavailable;
+    final label = isPending ? strings.statusPending : strings.statusUnavailable;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(
-          isPending
-              ? Icons.cloud_sync_outlined
-              : Icons.info_outline_rounded,
+          isPending ? Icons.cloud_sync_outlined : Icons.info_outline_rounded,
           size: 14,
           color: color,
         ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/vocabulary_word.dart';
 import '../services/native_features_service.dart';
 import '../state/vocabulary_controller.dart';
+import '../theme/app_theme.dart';
 import '../widgets/add_edit_word_sheet.dart';
 import 'daily_review_screen.dart';
 import 'home_screen.dart';
@@ -206,32 +207,41 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
           body: Column(
             children: [
               if (widget.controller.isOffline)
-                Container(
-                  width: double.infinity,
-                  color: Colors.amber.withValues(alpha: 0.18),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.wifi_off_rounded,
-                        size: 16,
-                        color: Color(0xFFB45309),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppTheme.accentAmber.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppTheme.accentAmber.withValues(alpha: 0.35),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          strings.offlineBanner,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFFB45309),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.wifi_off_rounded,
+                          size: 16,
+                          color: Color(0xFFB45309),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            strings.offlineBanner,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFB45309),
+                              height: 1.3,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               Expanded(child: pages[_selectedIndex]),

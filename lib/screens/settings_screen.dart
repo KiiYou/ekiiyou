@@ -125,7 +125,9 @@ class SettingsScreen extends StatelessWidget {
                 controller: textCtrl,
                 maxLines: 5,
                 style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-                decoration: InputDecoration(hintText: strings.restoreDialogHint),
+                decoration: InputDecoration(
+                  hintText: strings.restoreDialogHint,
+                ),
               ),
             ),
           ],
@@ -269,28 +271,50 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    for (final preset in _presetTargets) ...[
+                    for (int i = 0; i < _presetTargets.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
                       Expanded(
                         child: _TargetOptionTile(
-                          label: '$preset',
-                          selected: settings.dailyReviewTarget == preset,
-                          onTap: () => controller.updateDailyTarget(preset),
+                          label: '${_presetTargets[i]}',
+                          selected:
+                              settings.dailyReviewTarget == _presetTargets[i],
+                          onTap: () =>
+                              controller.updateDailyTarget(_presetTargets[i]),
                         ),
                       ),
-                      const SizedBox(width: 8),
                     ],
-                    Expanded(
-                      flex: 1,
-                      child: _TargetOptionTile(
-                        label: isCustomTarget
-                            ? '${settings.dailyReviewTarget}'
-                            : strings.customTarget,
-                        icon: Icons.edit_rounded,
-                        selected: isCustomTarget,
-                        onTap: () => _showCustomTargetDialog(context),
-                      ),
-                    ),
                   ],
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () => _showCustomTargetDialog(context),
+                  icon: Icon(
+                    Icons.tune_rounded,
+                    size: 18,
+                    color: isCustomTarget
+                        ? colorScheme.primary
+                        : colorScheme.onSurfaceVariant,
+                  ),
+                  label: Text(
+                    isCustomTarget
+                        ? '${strings.customTarget} · ${settings.dailyReviewTarget}'
+                        : strings.customTarget,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: isCustomTarget
+                          ? colorScheme.primary
+                          : colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(44),
+                    side: BorderSide(
+                      color: isCustomTarget
+                          ? colorScheme.primary.withValues(alpha: 0.6)
+                          : colorScheme.outlineVariant,
+                      width: isCustomTarget ? 1.4 : 1,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -505,25 +529,27 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    for (int i = 0; i < _floatingIntervals.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      Expanded(
-                        child: _TargetOptionTile(
-                          label: strings.floatingIntervalOption(
-                            _floatingIntervals[i],
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final tileWidth = (constraints.maxWidth - 8) / 2;
+                    return Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final minutes in _floatingIntervals)
+                          SizedBox(
+                            width: tileWidth,
+                            child: _TargetOptionTile(
+                              label: strings.floatingIntervalOption(minutes),
+                              selected:
+                                  settings.floatingIntervalMinutes == minutes,
+                              onTap: () => controller
+                                  .updateFloatingIntervalMinutes(minutes),
+                            ),
                           ),
-                          selected:
-                              settings.floatingIntervalMinutes ==
-                              _floatingIntervals[i],
-                          onTap: () => controller.updateFloatingIntervalMinutes(
-                            _floatingIntervals[i],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 14),
                 FilledButton.tonalIcon(
@@ -850,6 +876,35 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => _handleClearAllData(context),
           ),
         ),
+
+        const SizedBox(height: 28),
+
+        // App footer
+        Center(
+          child: Column(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  width: 34,
+                  height: 34,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'EKiiYou · v1.0.0',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.3,
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -876,6 +931,7 @@ class _SectionHeader extends StatelessWidget {
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w800,
                 color: colorScheme.onSurfaceVariant,
+                letterSpacing: 0.2,
               ),
             ),
           ),
@@ -907,13 +963,11 @@ class _SettingIconBadge extends StatelessWidget {
 
 class _TargetOptionTile extends StatelessWidget {
   final String label;
-  final IconData? icon;
   final bool selected;
   final VoidCallback onTap;
 
   const _TargetOptionTile({
     required this.label,
-    this.icon,
     required this.selected,
     required this.onTap,
   });
@@ -961,28 +1015,13 @@ class _TargetOptionTile extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (icon != null) ...[
-                      Icon(
-                        icon,
-                        size: 14,
-                        color: selected
-                            ? Colors.white
-                            : colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 4),
-                    ],
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
-                        color: selected ? Colors.white : colorScheme.onSurface,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                    color: selected ? Colors.white : colorScheme.onSurface,
+                  ),
                 ),
               ),
             ),
